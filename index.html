@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Opening Document...</title>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --paper: #f8fafc;
+      --ink: #0f172a;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Lite blurred document backdrop */
+    .doc-bg {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+      filter: blur(5px) brightness(0.55);
+      transform: scale(1.01);
+      pointer-events: none;
+      z-index: 1;
+      transition: filter 500ms ease, transform 800ms cubic-bezier(.2,.7,.2,1);
+    }
+
+    .doc-sheet {
+      width: min(720px, 100%);
+      height: 100%;
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .doc-sheet-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    .doc-sheet p {
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: #334155;
+    }
+
+    /* Lite overlay */
+    .preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+      background: rgba(15, 23, 42, 0.55);
+      opacity: 1;
+      transition: opacity 280ms ease;
+    }
+
+    .preloader.is-done {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel {
+      width: min(340px, 92vw);
+      background: var(--card);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+      box-shadow: 0 18px 50px rgba(2, 6, 23, 0.32);
+      transform: translateY(0) scale(1);
+      animation: panel-in 320ms cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    @keyframes panel-in {
+      from { opacity: 0; transform: translateY(8px) scale(.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 0.28rem 0.5rem;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+
+    .meta-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    #doc-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #doc-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.1rem;
+    }
+
+    /* Rolling loader row */
+    .loader-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .roller {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      border: 3px solid rgba(148, 163, 184, 0.22);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: roll 0.75s linear infinite;
+      will-change: transform;
+    }
+
+    .progress {
+      height: 3px;
+      margin-top: -0.35rem;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 100%;
+      background: var(--accent);
+      transform-origin: left;
+      transform: scaleX(0);
+    }
+
+    @keyframes roll {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .roller {
+        animation: none;
+      }
+
+      .panel,
+      .doc-bg,
+      .preloader {
+        animation: none;
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="doc-bg" aria-hidden="true">
+    <article class="doc-sheet">
+      <div id="bg-doc-heading" class="doc-sheet-title"></div>
+      <p></p>
+      <p></p>
+    </article>
+  </div>
+
+  <div id="preloader" class="preloader" role="status" aria-live="polite">
+    <div class="panel">
+      <div class="top">
+        <span id="doc-type" class="badge"></span>
+        <div class="meta-wrap">
+          <div id="doc-title"></div>
+          <div id="doc-meta"></div>
+        </div>
+      </div>
+
+      <div class="loader-row">
+        <div class="roller" aria-hidden="true"></div>
+        <div id="status-text" class="status"></div>
+      </div>
+      <div class="progress" aria-hidden="true">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    const targetUrl = String(import.meta.env.VITE_REDIRECT_URL || "").trim();
+    const parsedDuration = Number(import.meta.env.VITE_PRELOADER_DURATION_MS);
+    const durationMs = Number.isFinite(parsedDuration) && parsedDuration >= 200
+      ? Math.min(parsedDuration, 10000)
+      : 1500;
+
+    document.getElementById("doc-title").textContent =
+      import.meta.env.VITE_DOC_NAME || "";
+    document.getElementById("bg-doc-heading").textContent =
+      import.meta.env.VITE_DOC_HEADING || "";
+    document.getElementById("doc-type").textContent =
+      String(import.meta.env.VITE_DOC_TYPE || "").toUpperCase();
+    document.getElementById("doc-meta").textContent =
+      import.meta.env.VITE_DOC_META || "";
+
+    const preloader = document.getElementById("preloader");
+    const statusText = document.getElementById("status-text");
+    const progressBar = document.getElementById("progress-bar");
+
+    if (!targetUrl) {
+      statusText.textContent = "Missing VITE_REDIRECT_URL";
+    } else {
+      let navigated = false;
+      const startedAt = performance.now();
+
+      function go() {
+        if (navigated) return;
+        navigated = true;
+        progressBar.style.transform = "scaleX(1)";
+        statusText.textContent = "Opening...";
+        preloader.classList.add("is-done");
+
+        window.setTimeout(() => {
+          window.location.replace(targetUrl);
+        }, 220);
+      }
+
+      function animateProgress(now) {
+        const elapsed = now - startedAt;
+        const eased = 1 - Math.pow(1 - Math.min(elapsed / durationMs, 1), 3);
+        progressBar.style.transform = `scaleX(${eased})`;
+
+        if (elapsed < durationMs && !navigated) {
+          requestAnimationFrame(animateProgress);
+        }
+      }
+
+      statusText.textContent = "Opening document...";
+      requestAnimationFrame(animateProgress);
+      window.setTimeout(go, durationMs);
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && performance.now() - startedAt >= durationMs) go();
+      });
+    }
+  </script>
+</body>
+</html>
